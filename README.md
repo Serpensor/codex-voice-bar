@@ -1,26 +1,73 @@
 # Codex Voice for Omarchy
 
-A native Omarchy bar widget for the Codex CLI voice session. Two waveforms show microphone and speaker activity. Click the microphone to mute or unmute the default input; click the speaker to open the background Codex terminal.
+## Start your work by speaking
 
-## Install with the Omarchy plugin manager
+Log in, click the speaker in the bar, and talk to Codex Voice. Keep your hands on the keyboard, switch to typing when you want, or mute the microphone with one click. The bar shows live microphone and playback levels, so you can see when audio is moving.
+
+Codex Voice is a small Omarchy bar plugin that opens the Codex CLI's built-in `/voice` session in a background tmux session. It brings voice closer to the way you already use your desktop, without replacing your terminal or changing how Codex works.
+
+## Install
+
+Requirements: Omarchy with shell plugins, Python 3, `tmux`, PipeWire with PulseAudio compatibility, and a signed-in Codex CLI version that supports `/voice`.
 
 ```sh
 omarchy plugin add https://github.com/Serpensor/codex-voice-bar.git --enable
 ```
 
-The manager validates the plugin manifest, installs it into Omarchy's plugin directory, and enables it beside the clock. Use the normal plugin commands to manage it:
+The plugin manager installs the bar widget. Login startup is optional. To start the voice session automatically at graphical login:
+
+```sh
+python3 ~/.config/omarchy/plugins/serpensor.codex-voice/install.py --login
+```
+
+On first use, click the speaker icon to open the terminal and complete any Codex sign-in or setup prompt. The widget and login launcher use the normal Codex CLI permissions by default.
+
+## What the bar does
+
+- **Microphone icon:** click to mute or unmute the default input.
+- **Speaker icon:** open the voice terminal, where you can see the conversation or type instead.
+- **Waveforms:** show recent microphone and speaker activity.
+
+The widget keeps a short audio-level history in memory. It reads microphone levels locally. Codex Voice streams microphone audio to the voice service as part of Codex voice mode.
+
+## Permissions
+
+By default, the login launcher starts Codex with its existing sandbox and approval settings. An optional `--full-access` setting starts Codex with approval prompts and sandboxing disabled, allowing voice requests to act with your Linux user permissions. Use that only if you intend to grant that access. A running session keeps the permissions it started with until it exits.
+
+```sh
+python3 ~/.config/omarchy/plugins/serpensor.codex-voice/install.py --login --full-access
+```
+
+## Manage the plugin
 
 ```sh
 omarchy plugin disable serpensor.codex-voice
 omarchy plugin enable serpensor.codex-voice
-omarchy bar move serpensor.codex-voice --section right
 omarchy plugin update serpensor.codex-voice
 omarchy plugin remove serpensor.codex-voice
 ```
 
-### Migrate from the earlier manual installer
+Move the widget to another bar section with:
 
-The previous installer copied the widget to `local.codex-voice` and restored it after Omarchy updates. Remove that old restore hook and widget before adding the manager-managed plugin:
+```sh
+omarchy bar move serpensor.codex-voice --section right
+```
+
+Disable login startup while keeping the widget installed:
+
+```sh
+python3 ~/.config/omarchy/plugins/serpensor.codex-voice/install.py --disable-login
+```
+
+Stop the current voice session:
+
+```sh
+tmux -L omarchy-codex-voice kill-session -t '=codex-voice'
+```
+
+## Update from the manual installer
+
+If you previously installed the widget manually, remove its old restore hook and plugin before installing the managed version:
 
 ```sh
 rm ~/.config/omarchy/hooks/post-update.d/codex-voice-bar-restore
@@ -28,54 +75,8 @@ omarchy plugin remove local.codex-voice
 omarchy plugin add https://github.com/Serpensor/codex-voice-bar.git --enable
 ```
 
-If the old login startup was enabled, keep it by running the new `install.py --login` command after installing the plugin. Add `--full-access` only if that was your previous setting and you want to retain it.
+If login startup was enabled before, install the new login launcher with `install.py --login`. Add `--full-access` only if you had explicitly chosen that mode and still want it.
 
-Requirements: Omarchy with shell plugins, PipeWire with PulseAudio compatibility, Python 3, `tmux`, and a signed-in Codex CLI with the interactive `/voice` command.
+## Compatibility
 
-## Start Codex Voice at login (optional)
-
-The bar widget can be used without automatic startup. To launch its Codex voice session at graphical login, run:
-
-```sh
-python3 ~/.config/omarchy/plugins/serpensor.codex-voice/install.py --login
-```
-
-To start Codex with sandboxing and approval prompts disabled, explicitly use:
-
-```sh
-python3 ~/.config/omarchy/plugins/serpensor.codex-voice/install.py --login --full-access
-```
-
-To remove login startup while keeping the widget installed:
-
-```sh
-python3 ~/.config/omarchy/plugins/serpensor.codex-voice/install.py --disable-login
-```
-
-The optional launcher uses your existing Codex permissions by default. The full-access option disables Codex sandboxing and command approval prompts, so voice requests can act with your Linux user permissions. A running session keeps the permissions it started with until it exits.
-
-The launcher uses `~/Work` when it exists, otherwise your home directory. Set `CODEX_VOICE_WORKSPACE` or `CODEX_VOICE_BIN` to override the defaults. The microphone meter reads the default input locally. The speaker meter follows the Codex playback stream when it can identify it and otherwise shows the default speaker output. Only a short history of audio levels is kept in memory. Codex voice sends microphone audio to the voice service.
-
-## Remove
-
-If login startup is enabled, disable it first:
-
-```sh
-python3 ~/.config/omarchy/plugins/serpensor.codex-voice/install.py --disable-login
-```
-
-Then remove the plugin through the manager:
-
-```sh
-omarchy plugin remove serpensor.codex-voice
-```
-
-Stop an already-running voice session with:
-
-```sh
-tmux -L omarchy-codex-voice kill-session -t '=codex-voice'
-```
-
-## Compatibility note
-
-The login launcher waits for the Codex TUI composer and sends `/voice`. This follows the Codex CLI's interactive interface and may need an update if that interface changes. If Codex opens a sign-in or setup prompt, click the speaker widget to open its terminal and finish setup.
+The launcher waits for the Codex terminal interface to become ready, then enters `/voice`. Changes to the Codex CLI's interactive interface may require an update to the launcher. If Codex opens a sign-in or setup prompt, click the speaker widget to open its terminal and finish setup.
